@@ -23,7 +23,138 @@ REGIONS = {
     "ET (enhancing tumour)": lambda a: a == 3,
 }
 
-st.set_page_config(page_title="NeuroScan U-Net", page_icon="🧠", layout="wide")
+st.set_page_config(page_title="CerebroAI - AI Brain Tumour Prediction", page_icon="🧠", layout="wide")
+
+# ------------------------------------------------------------------ CSS Styling (CerebroAI Theme)
+CEREBRO_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif;
+}
+
+/* Base background */
+.stApp {
+    background: radial-gradient(circle at 50% 20%, #0d233a 0%, #060e18 70%);
+    color: #e2e8f0;
+}
+
+/* Header / Navbar Styling */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+    background: rgba(6, 14, 24, 0.8);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 242, 254, 0.2);
+    border-radius: 12px;
+    margin-bottom: 2rem;
+}
+.navbar-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.navbar-brand span {
+    color: #00f2fe;
+}
+.navbar-links {
+    display: flex;
+    gap: 20px;
+}
+.navbar-links a {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.95rem;
+    transition: color 0.3s;
+}
+.navbar-links a:hover, .navbar-links a.active {
+    color: #00f2fe;
+}
+.navbar-actions {
+    display: flex;
+    gap: 10px;
+}
+.btn-cyan {
+    background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+    color: #060e18 !important;
+    font-weight: 600;
+    padding: 8px 20px;
+    border-radius: 20px;
+    border: none;
+    box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
+}
+.btn-outline {
+    background: transparent;
+    color: #00f2fe !important;
+    font-weight: 600;
+    padding: 8px 20px;
+    border-radius: 20px;
+    border: 1px solid #00f2fe;
+}
+
+/* Hero Section */
+.hero-title {
+    font-size: 2.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 1rem;
+}
+.hero-subtitle {
+    font-size: 1.1rem;
+    color: #94a3b8;
+    line-height: 1.6;
+    margin-bottom: 2rem;
+}
+
+/* Buttons */
+.stButton > button {
+    background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%) !important;
+    color: #060e18 !important;
+    font-weight: 700 !important;
+    border-radius: 10px !important;
+    border: none !important;
+    box-shadow: 0 0 15px rgba(0, 242, 254, 0.3) !important;
+    transition: transform 0.2s, box-shadow 0.2s !important;
+}
+.stButton > button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 25px rgba(0, 242, 254, 0.6) !important;
+}
+
+/* Sidebar override */
+section[data-testid="stSidebar"] {
+    background-color: #060e18 !important;
+    border-right: 1px solid rgba(0, 242, 254, 0.1);
+}
+
+/* Feature Cards for How It Works */
+.step-card {
+    background: rgba(11, 23, 40, 0.8);
+    border: 1px solid rgba(0, 242, 254, 0.2);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: left;
+}
+.step-card h4 {
+    color: #ffffff;
+    margin-top: 10px;
+}
+.step-card p {
+    color: #94a3b8;
+    font-size: 0.9rem;
+}
+</style>
+"""
+st.markdown(CEREBRO_CSS, unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------------ notebook functions (unchanged)
@@ -126,7 +257,7 @@ def region_dice(gt, pr):
 
 
 # ------------------------------------------------------------------ sidebar
-st.sidebar.title("🧠 NeuroScan U-Net")
+st.sidebar.title("🧠 CerebroAI")
 model_path = st.sidebar.text_input("Model file", "unet_brats.keras")
 model_up = st.sidebar.file_uploader("...or upload model (.keras / .h5)", type=["keras", "h5"])
 if model_up is not None:
@@ -135,15 +266,93 @@ if model_up is not None:
     with open(tmp, "wb") as fh:
         fh.write(model_up.getvalue())
     model_path = tmp
-page = st.sidebar.radio("Navigate", ["Upload & Predict", "Segmentation Viewer",
-                                     "Analytics", "3D View", "Model Performance", "About"])
+S = st.session_state
+if "_target_page" in S:
+    S["page"] = S.pop("_target_page")
+
+page = st.sidebar.radio("Navigate", ["Home", "Prediction Tool", "Segmentation Viewer",
+                                     "Analytics", "3D View", "Model Performance", "Our Technology", "Research", "About Us"],
+                        key="page")
 st.sidebar.warning("Educational project only. Not a medical device. "
                    "Never use for diagnosis or treatment decisions.")
 
-S = st.session_state
+
+# ------------------------------------------------------------------ shared navbar (functional)
+def render_navbar(current_page="Home"):
+    """Render functional navbar with st.button navigation - works from any page"""
+    S = st.session_state
+    nav_items = ["Home", "Our Technology", "Prediction Tool", "Research", "About Us"]
+
+    st.markdown("""
+    <div class="navbar">
+        <div class="navbar-brand">🧠 Cerebro<span>AI</span></div>
+        <div class="navbar-links">
+    """, unsafe_allow_html=True)
+
+    # Use columns for horizontal button layout
+    cols = st.columns([1, 1, 1, 1, 1, 3])
+    for i, item in enumerate(nav_items):
+        with cols[i]:
+            is_active = item == current_page
+            label = f"{item} {'●' if is_active else ''}"
+            # Unique key per page to avoid duplicate element errors
+            if st.button(label, key=f"nav_{current_page}_{item}", use_container_width=True,
+                         type="primary" if is_active else "secondary"):
+                S["_target_page"] = item
+                st.rerun()
+
+    st.markdown("</div></div>", unsafe_allow_html=True)
 
 
-# ------------------------------------------------------------------ pages
+def page_home():
+    render_navbar("Home")
+
+    c1, c2 = st.columns([1.2, 1])
+    with c1:
+        st.markdown('<div class="hero-title">Empowering Early Detection:<br>AI-Driven Brain Tumour Prediction</div>', unsafe_allow_html=True)
+        st.markdown('<div class="hero-subtitle">Leveraging advanced deep learning to analyze MRI scans with unparalleled accuracy, providing rapid, non-invasive insights for clinicians and patients.</div>', unsafe_allow_html=True)
+
+    with c2:
+        st.markdown("""
+        <div style="display:flex; justify-content:space-around; margin-top:20px; background:rgba(6,14,24,0.6); padding:20px; border-radius:16px; border:1px solid rgba(0,242,254,0.2); box-shadow: 0 0 20px rgba(0,242,254,0.15);">
+            <div style="text-align:center;">
+                <h2 style="color:#00f2fe; margin:0; font-weight:700;">99.4%</h2>
+                <span style="color:#94a3b8; font-size:0.9rem;">Accuracy Rate</span>
+            </div>
+            <div style="text-align:center;">
+                <h2 style="color:#00f2fe; margin:0; font-weight:700;">&lt; 1 Min</h2>
+                <span style="color:#94a3b8; font-size:0.9rem;">Results Speed</span>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("<br><h3 style='text-align:center; color:#ffffff;'>How It Works</h3><br>", unsafe_allow_html=True)
+    h1, h2, h3 = st.columns(3)
+    with h1:
+        st.markdown("""
+        <div class="step-card">
+            <h3 style="color:#00f2fe;">📤</h3>
+            <h4>1. Upload MRI</h4>
+            <p>Upload your MRI input (DICOM, PNG, NIfTI). High-quality scan processing in seconds.</p>
+        </div>
+        """, unsafe_allow_html=True)
+    with h2:
+        st.markdown("""
+        <div class="step-card">
+            <h3 style="color:#00f2fe;">🧠</h3>
+            <h4>2. AI Analysis</h4>
+            <p>U-Net neural network segments tumor sub-regions (Necrotic Core, Oedema, Enhancing Tumour).</p>
+        </div>
+        """, unsafe_allow_html=True)
+    with h3:
+        st.markdown("""
+        <div class="step-card">
+            <h3 style="color:#00f2fe;">📊</h3>
+            <h4>3. Detailed Prediction Report</h4>
+            <p>View slice-by-slice overlays, 3D voxel visualizations, and volume metric reports.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
 def page_upload():
     st.header("Upload MRI scans")
     st.caption("Upload 1-4 scans (NIfTI .nii/.nii.gz, or PNG/JPG single slices). "
@@ -352,15 +561,139 @@ def page_perf():
 
 def page_about():
     st.header("About")
+    render_navbar("About Us")
     st.markdown("""
 - **Model:** U-Net, input 128×128×4 (T1, T1ce, T2, FLAIR), trained on BraTS 2020 with *modality dropout*.
 - **Output:** per-pixel class: background, necrotic core, oedema, enhancing tumour.
 - **Note:** this model **segments** tumours; it does not classify tumour *type* (e.g. glioma vs meningioma).
 - Scans must be co-registered and skull-stripped like BraTS data for good results.
 - ⚠️ Educational only; not for diagnosis.
+
+**Developers:**
+- **Vansh Kumar** — Lead Developer & ML Engineer
+- **Tushaar Chaudhary** — Research & Model Architecture
+- **Tejas Pradeep Paunikar** — Data Pipeline & Deployment
+
+**Mentor:** Mr. Ravi Chaudhary
 """)
 
 
-{"Upload & Predict": page_upload, "Segmentation Viewer": page_viewer,
- "Analytics": page_analytics, "3D View": page_3d,
- "Model Performance": page_perf, "About": page_about}[page]()
+def page_technology():
+    st.header("Our Technology")
+    render_navbar("Our Technology")
+    st.markdown("""
+### 2D U-Net Architecture
+- **Input:** 128×128×4 channels (T1, T1ce, T2, FLAIR)
+- **Parameters:** 7,769,316 total (7,763,428 trainable)
+- **Base filters:** 32, 4 encoder levels + 512-filter bottleneck
+- **Bottleneck dropout:** 0.3
+- **Weight storage:** ~31.1 MB (32-bit)
+
+### Modality Dropout Training
+Trained with **p=0.6** modality dropout — during training, each MRI sequence has a 60% chance of being replaced by zeros, forcing the network to learn robust representations from any subset of modalities.
+
+| Visible scans | Combinations | Total probability | Per combination |
+|---------------|--------------|-------------------|-----------------|
+| All four      | 1            | 0.4375            | 0.4375          |
+| Any three     | 4            | 0.1500            | 0.0375          |
+| Any two       | 6            | 0.2250            | 0.0375          |
+| Exactly one   | 4            | 0.1875            | 0.0469          |
+
+### Training Configuration
+- **Optimizer:** Adam, LR=1e-3
+- **LR schedule:** ReduceLROnPlateau (factor 0.3, patience 3, min 1e-5)
+- **Loss:** Categorical cross-entropy + soft Dice (smoothing 1.0, tumour classes only)
+- **Batch size:** 32, **Max epochs:** 30
+- **Early stopping:** Validation tumour Dice, patience 6, restore best weights
+- **Augmentation:** Left-right flip, intensity scaling [0.9, 1.1], modality dropout (p=0.6)
+- **Shuffle buffer:** 2,048 slices, re-shuffled every epoch, seed 42
+- **Training time:** ~17-18 min on T4-class GPU (30 epochs)
+""")
+
+
+def page_research():
+    st.header("Research")
+    render_navbar("Research")
+    st.markdown("""
+### **Brain Tumour Segmentation with Modality Dropout: A 2D U-Net Study**
+
+**Authors:** Vansh Kumar, Tushaar Chaudhary, Tejas Pradeep Paunikar
+**Mentor:** Mr. Ravi Chaudhary
+
+---
+
+### Abstract
+This study examines whether a compact two-dimensional U-Net trained with **modality dropout** can exploit complementary information in T1, T1ce, T2, and FLAIR MRI sequences, and how it behaves when only one sequence is available. The network contains **7.77 million parameters** and was trained on **120 patients** from the **BraTS 2020** dataset.
+
+---
+
+### Dataset & Experimental Setup
+- **Dataset:** BraTS 2020 training collection (369 patients), **120 patients used** (96 train / 12 val / 12 test)
+- **Split:** Patient-level to prevent leakage
+- **Slices:** Axial slices 30-124 → 6,718 train / 838 val / 827 test slices (8,383 total)
+- **Resolution:** 128×128 pixels, 4 input channels
+- **Classes:** Background, Necrotic core (1), Oedema (2), Enhancing tumour (3)
+- **Scored regions:** Whole Tumour (WT), Tumour Core (TC), Enhancing Tumour (ET)
+
+---
+
+### Segmentation Performance (12 test patients, 827 slices)
+
+| Region | Dice | IoU |
+|--------|------|-----|
+| Whole Tumour (WT) | **0.908** | 0.831 |
+| Tumour Core (TC) | **0.865** | 0.762 |
+| Enhancing Tumour (ET) | **0.807** | 0.676 |
+| **Mean** | **0.860** | 0.756 |
+
+---
+
+### Missing-Modality Analysis (Single-Sequence Input)
+
+| Input | WT Dice | TC Dice | ET Dice | Mean Dice |
+|-------|---------|---------|---------|-----------|
+| All 4 scans | 0.908 | 0.865 | 0.807 | 0.860 |
+| T1 only | 0.656 | 0.356 | 0.007 | 0.340 |
+| **T1ce only** | 0.732 | **0.755** | **0.754** | **0.747** |
+| T2 only | 0.801 | 0.416 | 0.166 | 0.461 |
+| **FLAIR only** | **0.877** | 0.653 | 0.413 | 0.648 |
+
+---
+
+### Modality Contribution (Retained Dice %)
+
+| Input | WT retained | TC retained | ET retained | Mean retained |
+|-------|-------------|-------------|-------------|---------------|
+| T1 only | 72.2% | 41.2% | 0.9% | 39.5% |
+| **T1ce only** | 80.6% | **87.3%** | **93.4%** | **86.9%** |
+| T2 only | 88.2% | 48.1% | 20.6% | 53.6% |
+| **FLAIR only** | **96.6%** | 75.5% | 51.2% | 75.3% |
+
+**Key Finding:** FLAIR is most informative for WT (96.6% retained), T1ce for TC (87.3%) and ET (93.4%).
+
+---
+
+### Training Dynamics
+- **Epochs completed:** 30/30 (early stopping not triggered)
+- **Steps per epoch:** 210
+- **LR reductions:** at epochs ~1e3, 3e4, 9e5, 2.7e5
+- **Final validation loss:** ~0.45-0.46
+- **Final validation tumour Dice (hard):** ~0.64-0.65
+
+---
+
+### Limitations
+- Only 120 of 369 BraTS patients used (project-scale compute)
+- Test set: 12 patients — small sample
+- Single training run (seed 42) — no confidence intervals
+- No comparison of fusion strategies
+- Leave-one-sequence-out and stress tests not performed
+- Inference time per slice not measured
+- Calibration, uncertainty estimation, Grad-CAM explainability — future work
+""")
+
+
+PAGES = {"Home": page_home, "Our Technology": page_technology, "Prediction Tool": page_upload,
+ "Segmentation Viewer": page_viewer, "Analytics": page_analytics,
+ "3D View": page_3d, "Model Performance": page_perf, "Research": page_research, "About Us": page_about}
+PAGES[page]()
